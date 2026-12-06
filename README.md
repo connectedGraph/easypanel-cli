@@ -9,6 +9,7 @@ Chinese shared hosting providers (crzhong, and other hosts running EasyPanel/Kan
 
 ## Features
 
+- `shell` — interactive pseudo-shell (ls/cd/get/put/edit/cat/sql/…) over FTP, for hosts without SSH
 - `ssl show / upload / https on|off / http2 on|off` — inspect and replace the account certificate
 - `domain list / add / del` — bound domains
 - `ftp ls / get / put / rm / mkdir / rmdir / mv` — file transfer (Pure-FTPd)
@@ -69,6 +70,26 @@ epanel restart
 ```
 
 All commands accept `--json`, e.g. `epanel --json ssl show`.
+
+## Pseudo-shell (no SSH)
+
+Shared hosts do not provide SSH and PHP `exec` is disabled, so `epanel shell`
+gives you the operations that do work over FTP and MySQL:
+
+```text
+epanel:/> cd /wwwroot/blog
+epanel:/wwwroot/blog> ls
+epanel:/wwwroot/blog> cat config.inc.php
+epanel:/wwwroot/blog> edit config.inc.php      # $EDITOR, then uploads back
+epanel:/wwwroot/blog> sql select name,value from typecho_options limit 5
+epanel:/wwwroot/blog> ssl
+epanel:/wwwroot/blog> exit
+```
+
+One-shot mode: `epanel shell -c "ls /wwwroot"`.
+
+Not available: arbitrary commands, daemons, cron jobs that run binaries.
+The panel's "cron" only fetches a URL; its "shell" page is backup/restore.
 
 ## Certificates
 

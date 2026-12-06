@@ -14,6 +14,7 @@ from . import config
 from . import db as dbmod
 from .ftp import Ftp, FtpError
 from .panel import Panel, PanelError
+from .shell import Shell
 
 
 # --------------------------------------------------------------------- helpers
@@ -262,6 +263,23 @@ def cmd_restart(args) -> None:
     _emit(args, {"response": out}, out or "restart requested")
 
 
+def cmd_shell(args) -> None:
+    host, port, ctx = _profile_host(args, "ftp", 21)
+    if not host:
+        raise SystemExit("cannot determine FTP host; set ftp_host in the profile")
+
+    def panel_factory():
+        return _panel(args)
+
+    def sql_factory():
+        db_host, db_port, db_ctx = _profile_host(args, "db", 3306)
+        database = db_ctx["profile"].get("db_name") or db_ctx["user"]
+        return dbmod.connect(db_host, db_ctx["user"], _password(args), database, db_port)
+
+    with Ftp(host, ctx["user"], _password(args), port) as ftp:
+        Shell(ftp, panel_factory, sql_factory).run(args.command)
+
+
 def cmd_status(args) -> None:
     panel = _panel(args)
     ssl = panel.ssl_current()
@@ -376,6 +394,8 @@ def build_parser() -> argparse.ArgumentParser:
     phs = phsub.add_parser("set")
     phs.add_argument("version")
 
+    sh = sub.add_parser("shell", help="interactive pseudo-shell over FTP")
+    sh.add_argument("-c", "--command", help="run one command and exit")
     sub.add_parser("restart", help="restart the site process")
     sub.add_parser("status", help="summary of ssl, domains and php")
     return p
@@ -396,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
             cmd_sql(args)
         elif args.cmd == "php":
             cmd_php(args)
+        elif args.cmd == "shell":
+            cmd_shell(args)
         elif args.cmd == "restart":
             cmd_restart(args)
         elif args.cmd == "status":
